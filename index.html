@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>健康知識大挑戰</title>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #2196F3;
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        #quiz-container {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 { color: var(--primary-color); margin-bottom: 1rem; }
+
+        #question-text {
+            font-size: 1.2rem;
+            margin-bottom: 1.5rem;
+            min-height: 3rem;
+            font-weight: bold;
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+
+        .option-btn:hover {
+            border-color: var(--secondary-color);
+            background-color: #e3f2fd;
+        }
+
+        .correct { background-color: #c8e6c9 !important; border-color: #4caf50 !important; }
+        .wrong { background-color: #ffcdd2 !important; border-color: #f44336 !important; }
+
+        #score-display { font-weight: bold; margin-top: 1rem; color: var(--secondary-color); }
+        
+        .hidden { display: none; }
+
+        #next-btn, #restart-btn {
+            margin-top: 20px;
+            padding: 10px 25px;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        #next-btn:disabled { background-color: #ccc; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <h1>🍎 健康知識王</h1>
+    <hr>
+    
+    <div id="game-zone">
+        <p id="progress">題目 1 / 5</p>
+        <div id="question-text">載入中...</div>
+        <div id="options-container">
+            </div>
+        <button id="next-btn" class="hidden">下一題</button>
+    </div>
+
+    <div id="result-zone" class="hidden">
+        <h2>測驗結束！</h2>
+        <p id="final-score"></p>
+        <p id="feedback-msg"></p>
+        <button id="restart-btn">重新挑戰</button>
+    </div>
+</div>
+
+<script>
+    const quizData = [
+        {
+            question: "成人每天建議攝取的飲水量大約是多少？",
+            options: ["500ml", "1000ml", "體重(kg) x 30ml", "越多越好，沒有上限"],
+            correct: 2
+        },
+        {
+            question: "下列哪種維生素有助於促進鈣質吸收？",
+            options: ["維生素A", "維生素C", "維生素D", "維生素B12"],
+            correct: 2
+        },
+        {
+            question: "正常的成年人靜止心率通常落在每分鐘多少次？",
+            options: ["40-60次", "60-100次", "100-120次", "120-150次"],
+            correct: 1
+        },
+        {
+            question: "所謂「天天五蔬果」是指每天要吃多少？",
+            options: ["5顆蘋果", "5種水果", "3份蔬菜 + 2份水果", "5碗白飯"],
+            correct: 2
+        },
+        {
+            question: "預防近視，近距離用眼每多久應該休息10分鐘？",
+            options: ["10分鐘", "30分鐘", "60分鐘", "2小時"],
+            correct: 1
+        }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    const questionEl = document.getElementById('question-text');
+    const optionsEl = document.getElementById('options-container');
+    const progressEl = document.getElementById('progress');
+    const nextBtn = document.getElementById('next-btn');
+    const gameZone = document.getElementById('game-zone');
+    const resultZone = document.getElementById('result-zone');
+    const finalScoreEl = document.getElementById('final-score');
+    const restartBtn = document.getElementById('restart-btn');
+
+    function loadQuiz() {
+        const currentData = quizData[currentIdx];
+        questionEl.innerText = currentData.question;
+        progressEl.innerText = `題目 ${currentIdx + 1} / ${quizData.length}`;
+        optionsEl.innerHTML = '';
+        nextBtn.classList.add('hidden');
+
+        currentData.options.forEach((opt, index) => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.classList.add('option-btn');
+            btn.onclick = () => checkAnswer(index, btn);
+            optionsEl.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selectedIdx, btn) {
+        const correctIdx = quizData[currentIdx].correct;
+        const allBtns = optionsEl.querySelectorAll('.option-btn');
+        
+        // 禁用所有按鈕防止重複點擊
+        allBtns.forEach(b => b.disabled = true);
+
+        if (selectedIdx === correctIdx) {
+            btn.classList.add('correct');
+            score++;
+        } else {
+            btn.classList.add('wrong');
+            allBtns[correctIdx].classList.add('correct');
+        }
+
+        nextBtn.classList.remove('hidden');
+    }
+
+    nextBtn.onclick = () => {
+        currentIdx++;
+        if (currentIdx < quizData.length) {
+            loadQuiz();
+        } else {
+            showResults();
+        }
+    };
+
+    function showResults() {
+        gameZone.classList.add('hidden');
+        resultZone.classList.remove('hidden');
+        finalScoreEl.innerText = `你的得分：${score} / ${quizData.length}`;
+        
+        let msg = "";
+        if(score === quizData.length) msg = "太棒了！你是健康達人！🌿";
+        else if(score >= 3) msg = "表現不錯，繼續保持健康生活！🍎";
+        else msg = "要多注意健康資訊喔，加油！💪";
+        document.getElementById('feedback-msg').innerText = msg;
+    }
+
+    restartBtn.onclick = () => {
+        currentIdx = 0;
+        score = 0;
+        gameZone.classList.remove('hidden');
+        resultZone.classList.add('hidden');
+        loadQuiz();
+    };
+
+    // 初始化
+    loadQuiz();
+</script>
+
+</body>
+</html>
